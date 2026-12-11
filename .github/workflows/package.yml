@@ -16,7 +16,7 @@ jobs:
         with:
           name: pulse-release
           path: |
-            dist/Pulse-1.6.2.dmg
+            dist/Pulse-*.dmg
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 7

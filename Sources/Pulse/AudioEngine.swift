@@ -114,7 +114,10 @@ final class AudioEngine {
         guard totalFrames > 0 else { return }
 
         // ~5ms chunks for maximum granularity (matches SuperWhisper responsiveness)
-        let sampleRate = Int(engine?.inputNode.outputFormat(forBus: 0).sampleRate ?? 48000)
+        // Formato vem do proprio buffer. NUNCA tocar em engine.inputNode aqui: o tap
+        // roda segurando o mutex do RealtimeMessenger, e removeTap (main) segura o lock
+        // do engine esperando esse mutex. Acessar inputNode no tap = deadlock no stop.
+        let sampleRate = Int(buffer.format.sampleRate)
         let chunkSize = max(64, sampleRate / 200)  // 200Hz = 5ms
         var offset = 0
 

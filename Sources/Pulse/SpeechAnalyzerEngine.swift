@@ -93,6 +93,9 @@ final class SpeechAnalyzerEngine: TranscriptionEngine {
         if !ready { await warmup() }
         guard ready, preferredFormat != nil else { Self.log("startStreaming: warmup nao concluiu"); return }
         resetFinalized()
+        let review = LocalReviewer.enabled
+        let glossario = Vocabulario.carregar()
+        let enhanced = review || !glossario.exemplos.isEmpty
         sessionT0 = Date(); firstResultLogged = false; firstFeedLogged = false; droppedBeforeReady = 0
 
         // Par NOVO a cada sessao (ver LICAO DO SMOKE: nao reutilizar).
@@ -108,7 +111,7 @@ final class SpeechAnalyzerEngine: TranscriptionEngine {
         // Nao e um segundo idioma: o locale continua pt-BR, o que muda e a
         // probabilidade de cada termo. Sem isso o motor devolve aproximacao
         // fonetica pra tudo que nao e palavra portuguesa.
-        let termos = Vocabulario.carregar()
+        let termos = glossario.termos
         if !termos.isEmpty {
             let ctx = AnalysisContext()
             ctx.contextualStrings = [.general: termos]
@@ -125,13 +128,29 @@ final class SpeechAnalyzerEngine: TranscriptionEngine {
         resultsTask = Task.detached { [weak self] in
             guard let self else { return }
             do {
+                var anterior = ""
                 for try await result in t.results {
                     if !self.firstResultLogged {
                         self.firstResultLogged = true
                         Self.log(String(format: "1o result em %.2fs apos start (dropados antes do ready: %d)", Date().timeIntervalSince(self.sessionT0), self.droppedBeforeReady))
                     }
-                    let chunk = String(result.text.characters)
-                    if result.isFinal { self.appendFinalized(chunk) }
+                    var chunk = String(result.text.characters)
+                    if result.isFinal && enhanced {
+                        let draft = chunk.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !draft.isEmpty else { continue }
+                        // Mostra a frase crua enquanto o vocabulário e a revisão trabalham.
+                        await onResult(TranscriptResult(text: draft, isFinal: false))
+                    }
+                    if result.isFinal {
+                        chunk = glossario.corrigir(chunk)
+                        if review {
+                            do { chunk = try await LocalReviewer.review(chunk, anterior: anterior, glossario: glossario) }
+                            catch { Self.log("Revisor local indisponível para o trecho") }
+                        }
+                        anterior = String(chunk.suffix(240))
+                        if enhanced { chunk = chunk.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    }
+                    if result.isFinal { self.appendFinalized(enhanced ? chunk + " " : chunk) }
                     let r = TranscriptResult(text: chunk, isFinal: result.isFinal)
                     await MainActor.run { onResult(r) }
                 }
@@ -158,8 +177,8 @@ final class SpeechAnalyzerEngine: TranscriptionEngine {
     func stopStreaming() async -> String {
         inputBuilder?.finish()
         do { try await analyzer?.finalizeAndFinishThroughEndOfInput() }
-        catch { Self.log("erro finalize: \(error)") }
-        resultsTask?.cancel()
+        catch { Self.log("erro finalize: \(error)"); resultsTask?.cancel() }
+        await resultsTask?.value
         let final = snapshotFinalized().trimmingCharacters(in: .whitespacesAndNewlines)
         Self.log("streaming finalizado")
         // Libera o par desta sessao (evita "max recognizers reached" e reuso indevido).

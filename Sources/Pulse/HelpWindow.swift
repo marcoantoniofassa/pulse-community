@@ -215,10 +215,10 @@ final class HelpWindow: NSWindow, NSWindowDelegate {
     private func blocoVocabulario(y: CGFloat, width: CGFloat) -> NSView {
         let bloco = NSView(frame: NSRect(x: 0, y: y, width: width, height: L.vocabH))
         bloco.autoresizingMask = [.width]
-        let t = label("TERMOS EM INGLÊS", size: 10, weight: .bold, color: PulsePalette.secondary)
+        let t = label("VOCABULÁRIO DO DITADO", size: 10, weight: .bold, color: PulsePalette.secondary)
         t.frame = NSRect(x: L.pad, y: 24, width: 300, height: 14)
         bloco.addSubview(t)
-        let d = label("Nome de cliente, jargão e termo em inglês que você usa no dia a dia.",
+        let d = label("Um termo por linha ou uma correção no formato ouvido => correto.",
                       size: 11, weight: .regular, color: PulsePalette.secondary)
         d.frame = NSRect(x: L.pad, y: 5, width: width - L.pad - 160, height: 15)
         d.autoresizingMask = [.width]

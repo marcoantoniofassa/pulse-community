@@ -6,7 +6,7 @@ Você precisa de **macOS 26 ou posterior e Mac com Apple Silicon (M1, M2, M3 ou 
 
 ## Instalação
 
-1. [Baixe Pulse 1.6.2](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.6.2.dmg), sem login.
+1. [Baixe Pulse 1.7.0](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.7.0.dmg), sem login.
 2. Abra o DMG e arraste Pulse para Aplicativos. Ejete o disco Pulse.
 3. Abra Pulse em Aplicativos. Este pacote **não é notarizado**. Se o macOS bloquear, após tentar abrir vá a Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim e confirme que baixou da release oficial. Não desative Gatekeeper ou SIP. Em Mac administrado, consulte o responsável se essa opção não estiver disponível.
 4. Conceda as permissões quando solicitadas. Se uma ficar pendente, use Ajustes do Sistema → Privacidade e Segurança e procure o Pulse.
@@ -27,6 +27,12 @@ Abra o TextEdit e crie um documento vazio. Clique no texto, toque Option duas ve
 **Option+Espaço** liga o tempo real: o texto aparece e pode ser corrigido enquanto você fala. Repita o atalho para finalizar. Evite mudar de janela ou campo durante esse modo: as teclas vão para o foco atual. Esse atalho pode conflitar com outros aplicativos; desative o atalho conflitante no outro app, se necessário.
 
 **Esc** cancela. No tempo real, o texto já escrito permanece no campo; remova-o manualmente se não quiser usá-lo. Ao terminar normalmente, o resultado fica na área de transferência e no histórico do Pulse. Se a colagem falhar, tente Cmd+V no campo desejado.
+
+## Vocabulário
+
+No menu do Pulse, **Editar vocabulário…** abre `vocabulario.txt`. Use um termo por linha para o Pulse esperar palavras do seu dia a dia, como nomes de ferramentas e termos em inglês. Para ensinar uma correção, escreva `ouvido => correto` com uma frase curta, por exemplo `eixo do GitHub => issue do GitHub`. A troca vale só para a expressão inteira, então “eixo do caminhão” continua igual. Salve o arquivo: o próximo ditado já usa a lista nova.
+
+Com Apple Intelligence ativo, **Revisar frases** no menu ajusta pontuação e maiúsculas de cada frase. Vem desligado. Se a revisão trocar uma palavra ou um número, o Pulse mantém a frase original.
 
 ## Atualizar
 
@@ -52,7 +58,7 @@ Para suporte, abra uma issue com versão do Pulse/macOS, chip, modo usado e pass
 
 ## Verificar o download (opcional)
 
-A release inclui `SHA256SUMS`. Quem desejar conferir pelo Terminal pode executar `shasum -a 256 Pulse-1.6.2.dmg` na pasta Downloads e comparar com o arquivo publicado. Isso verifica integridade, não substitui notarização.
+A release inclui `SHA256SUMS`. Quem desejar conferir pelo Terminal pode executar `shasum -a 256 Pulse-1.7.0.dmg` na pasta Downloads e comparar com o arquivo publicado. Isso verifica integridade, não substitui notarização.
 
 ## Ajuda opcional de um assistente
 

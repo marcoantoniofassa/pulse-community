@@ -4,6 +4,7 @@ import os.log
 
 private let logger = Logger(subsystem: "com.marcofassa.pulse", category: "app")
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var overlayPanel: OverlayPanel!
@@ -20,8 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Digitacao ao vivo do engine nativo (volatil incremental com correcao).
     // Serial + fora do MainActor: os Thread.sleep do KeystrokeInjector nao travam a UI.
     private let typingQueue = DispatchQueue(label: "pulse.typing", qos: .userInitiated)
-    private var liveTyped = ""
+    nonisolated(unsafe) private var liveTyped = ""
     private let streamQueue = DispatchQueue(label: "pulse.stream", qos: .userInitiated)
+    private var startup: Task<Void, Never>?
+    private var sessionID = UUID()
+    private var livePhrase: LivePhrase?
     private let nativeEngine = SpeechAnalyzerEngine()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -174,10 +178,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         headerItem.isEnabled = false
         menu.addItem(headerItem)
 
-        // Engine info
-        let engineItem = NSMenuItem(title: "Engine: Apple SpeechAnalyzer", action: nil, keyEquivalent: "")
+        menu.autoenablesItems = false
+        let engineItem = menu.addItem(withTitle: "Engine: Apple SpeechAnalyzer", action: nil, keyEquivalent: "")
         engineItem.isEnabled = false
-        menu.addItem(engineItem)
+        let review = menu.addItem(withTitle: LocalReviewer.available ? "Revisar frases · Apple Intelligence" : "Revisar frases · indisponível",
+                                  action: #selector(toggleReview), keyEquivalent: "")
+        review.state = LocalReviewer.enabled ? .on : .off
+        review.isEnabled = state.state == .idle && LocalReviewer.available
+
+        menu.addItem(withTitle: "Editar vocabulário…", action: #selector(editarVocabulario), keyEquivalent: "")
 
         // Stats
         let statsItem = NSMenuItem(title: "\(state.history.count) ditados", action: nil, keyEquivalent: "")
@@ -200,6 +209,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: - Menu Actions
+
+    @objc private func editarVocabulario() { NSWorkspace.shared.open(Vocabulario.arquivo) }
+
+    @objc private func toggleReview() {
+        guard state.state == .idle else { return }
+        UserDefaults.standard.set(!LocalReviewer.enabled, forKey: LocalReviewer.preference)
+    }
 
     @objc private func menuStartRecording() {
         startRecording()
@@ -346,10 +362,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         audioEngine = AudioEngine()
 
         SoundManager.shared.play("Start1")
-        Task { [weak self] in
+        let id = UUID()
+        sessionID = id
+        startup = Task { [weak self] in
             guard let self = self else { return }
             await self.nativeEngine.startStreaming { _ in }
             await MainActor.run {
+                guard self.sessionID == id, self.state.state == .recording else { return }
                 self.audioEngine.onLiveBuffer = { [weak self] buf in self?.nativeEngine.feed(buf) }
                 self.audioEngine.startRecording()
             }
@@ -361,7 +380,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard state.state == .recording else { return }
 
         audioEngine.onLiveBuffer = nil
-        Task { [weak self] in _ = await self?.nativeEngine.stopStreaming() }
+        sessionID = UUID()
+        state.state = .transcribing
 
         // Stop audio and discard
         let wavURL = audioEngine.stopRecording()
@@ -375,10 +395,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SoundManager.shared.play("noResult1")
         print("[X] Recording cancelled")
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            self?.statusIndicator.hide()
-            self?.overlayPanel.fadeOut()
-            self?.finishRecording()
+        Task { [weak self] in
+            guard let self else { return }
+            await self.startup?.value
+            _ = await self.nativeEngine.stopStreaming()
+            await MainActor.run {
+                self.statusIndicator.hide()
+                self.overlayPanel.fadeOut()
+                self.finishRecording()
+            }
         }
     }
 
@@ -395,6 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = audioEngine.stopRecording()
         Task { [weak self] in
             guard let self = self else { return }
+            await self.startup?.value
             let text = await self.nativeEngine.stopStreaming()
             await MainActor.run {
                 self.handleTranscriptionResult(text: text.isEmpty ? nil : text)
@@ -466,11 +492,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlayPanel.fadeIn()
         statusIndicator.show(mode: .streaming)
 
+        let enhanced = LocalReviewer.enabled || !Vocabulario.carregar().exemplos.isEmpty
+        livePhrase = enhanced ? NSWorkspace.shared.frontmostApplication.map { LivePhrase(pid: $0.processIdentifier) } : nil
         streamingAudio = AudioEngine()
 
         SoundManager.shared.play("Start1")
         typingQueue.async { [weak self] in self?.liveTyped = "" }
-        Task { [weak self] in
+        let id = UUID()
+        sessionID = id
+        startup = Task { [weak self] in
             guard let self = self else { return }
             await self.nativeEngine.startStreaming { [weak self] result in
                 guard let self = self else { return }
@@ -478,10 +508,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // streamingText sem nenhuma escrita, entao o fallback do stopStreaming
                 // lia string sempre vazia: quando o resultado final vinha vazio, o
                 // texto nao entrava no historico nem no clipboard, calado.
-                if result.isFinal { self.streamingText += result.text }
+                guard self.sessionID == id else { return }
+                if result.isFinal { self.streamingText += result.text + (enhanced ? " " : "") }
+                if enhanced {
+                    self.overlayPanel.waveformView.statusText = String(result.text.suffix(43))
+                    self.livePhrase?.render(result.text.trimmingCharacters(in: .whitespacesAndNewlines), final: result.isFinal)
+                    return
+                }
                 self.typingQueue.async { self.applyLive(text: result.text, isFinal: result.isFinal) }
             }
             await MainActor.run {
+                guard self.sessionID == id, self.state.state == .streaming else { return }
                 self.streamingAudio?.onLiveBuffer = { [weak self] buf in self?.nativeEngine.feed(buf) }
                 self.streamingAudio?.startRecording(keepSessionFile: false)
             }
@@ -501,6 +538,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusIndicator.show(mode: .transcribing)
         Task { [weak self] in
             guard let self = self else { return }
+            await self.startup?.value
             let finalText = await self.nativeEngine.stopStreaming()
             await MainActor.run {
                 self.handleStreamingResult(fullText: finalText.isEmpty ? self.streamingText : finalText, toApp: frontApp)
@@ -512,7 +550,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard state.state == .streaming else { return }
 
         streamingAudio?.onLiveBuffer = nil
-        Task { [weak self] in _ = await self?.nativeEngine.stopStreaming() }
+        sessionID = UUID()
+        state.state = .transcribing
         _ = streamingAudio?.stopRecording()
         streamingAudio = nil
         streamingText = ""
@@ -521,10 +560,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlayPanel.waveformView.mode = .idle
         SoundManager.shared.play("noResult1")
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            self?.statusIndicator.hide()
-            self?.overlayPanel.fadeOut()
-            self?.finishStreaming()
+        Task { [weak self] in
+            guard let self else { return }
+            await self.startup?.value
+            _ = await self.nativeEngine.stopStreaming()
+            await MainActor.run {
+                self.statusIndicator.hide()
+                self.overlayPanel.fadeOut()
+                self.finishStreaming()
+            }
         }
     }
 
@@ -571,7 +615,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Digita ao vivo o texto do segmento atual, corrigindo o que o reconhecedor revisa.
     /// Roda na typingQueue (serial). `liveTyped` rastreia o que ja esta na tela do segmento.
     /// Quando isFinal, fecha o segmento com um espaco e zera o tracking pro proximo.
-    private func applyLive(text: String, isFinal: Bool) {
+    nonisolated private func applyLive(text: String, isFinal: Bool) {
         let oldArr = Array(liveTyped), newArr = Array(text)
         var p = 0
         while p < oldArr.count && p < newArr.count && oldArr[p] == newArr[p] { p += 1 }

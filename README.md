@@ -4,7 +4,7 @@
 
 **Pulse transforma sua fala em texto no Mac.** Para escrever mensagens, organizar ideias e responder e-mails sem digitar cada palavra. Em português do Brasil, com o reconhecimento de voz da Apple no próprio aparelho.
 
-### [↓ Baixar Pulse para Mac](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.6.2.dmg)
+### [↓ Baixar Pulse para Mac](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.7.0.dmg)
 
 **macOS 26 ou mais recente · Apple Silicon (M1 ou posterior) · Gratuito · MIT**
 
@@ -31,6 +31,8 @@ O primeiro uso pode precisar de internet para o macOS baixar o modelo de portugu
 | Ver o texto enquanto falo | Option + Espaço; repita para parar |
 | Cancelar | Esc |
 
+**Ensine o Pulse a escrever do seu jeito.** No menu, **Editar vocabulário…** abre uma lista simples: um termo por linha para o Pulse esperar na sua fala, ou uma correção no formato `ouvido => correto` (por exemplo, `eixo do GitHub => issue do GitHub`). O próximo ditado já usa a lista nova.
+
 No tempo real, mantenha o cursor no mesmo campo. O Pulse envia teclas e correções ao campo em foco; Esc interrompe, mas não apaga texto já digitado. Revise antes de enviar mensagens.
 
 ## Seu texto fica no seu Mac
@@ -45,4 +47,4 @@ O aplicativo é Swift nativo, com frameworks da Apple e sem dependências extern
 
 ## De onde veio
 
-Edição comunitária baseada no Pulse 1.6.1, commit `4d4b5d9be6b47ca2360fbda0864725f4e05e4a31`. A 1.6.2 remove conteúdo de ditado dos diagnósticos, usa sons próprios e oferece empacotamento sem instalação automática. O histórico anterior permanece privado; esta edição começa com uma árvore revisada. [Origem e créditos](CREDITS.md) · [Mudanças](CHANGELOG.md).
+Edição comunitária do Pulse, hoje alinhada ao Pulse 1.7.0 (commit `246cf3ca28a35fd8d46b15ca08b27747272784ab`). Desde a 1.6.2 remove conteúdo de ditado dos diagnósticos, usa sons próprios e oferece empacotamento sem instalação automática. Recursos que dependem de modelo ou programa instalado à parte ficam fora desta edição. O histórico anterior permanece privado; esta edição começa com uma árvore revisada. [Origem e créditos](CREDITS.md) · [Mudanças](CHANGELOG.md).
