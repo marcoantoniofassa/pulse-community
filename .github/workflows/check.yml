@@ -25,5 +25,7 @@ jobs:
           persist-credentials: false
       - name: Distribution and privacy checks
         run: python3 tests/check_distribution.py
+      - name: Glossary check
+        run: swiftc -parse-as-library tests/CheckGlossario.swift Sources/Pulse/Glossario.swift -o /tmp/check-glossario && /tmp/check-glossario
       - name: Build and inspect app
         run: bash build.sh

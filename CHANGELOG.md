@@ -1,5 +1,17 @@
 # Mudanças
 
+## 1.7.0 · 11/12/2026
+
+- Vocabulário que corrige frases: além de um termo por linha, aceita `ouvido => correto` (ex.: `eixo do GitHub => issue do GitHub`). A troca respeita limite de palavra e não desfaz termo composto já reconhecido. Arquivo novo vem com exemplos genéricos; o arquivo existente não muda.
+- Menu **Editar vocabulário…** abre a lista direto.
+- **Revisar frases** (opcional, desligado por padrão): pontuação e maiúsculas pelo Apple Intelligence no próprio Mac. Se a revisão trocar palavra ou número, fica a frase original.
+- No tempo real com correções ou revisão, a frase provisória é substituída no campo pela Acessibilidade, só enquanto campo, texto e cursor continuam os mesmos.
+- Corrigido travamento em "Não respondendo" ao parar a gravação, com perda do áudio.
+- Cancelar logo após começar não deixa sessão do reconhecedor pendurada.
+- O conversor de áudio é recriado quando o formato de entrada muda.
+
+Fora desta edição: conferência por Whisper/WhisperKit e revisão via Ollama da versão original, porque dependem de modelo ou programa instalado à parte.
+
 ## 1.6.2 · 20/10/2026
 
 Primeira distribuição comunitária, baseada na versão 1.6.1.
