@@ -4,7 +4,7 @@
 
 **Pulse transforma sua fala em texto no Mac.** Para escrever mensagens, organizar ideias e responder e-mails sem digitar cada palavra. Em português do Brasil, com o reconhecimento de voz da Apple no próprio aparelho.
 
-### [↓ Baixar Pulse para Mac](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.7.0.dmg)
+### [↓ Baixar Pulse para Mac](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.8.0.dmg)
 
 **macOS 26 ou mais recente · Apple Silicon (M1 ou posterior) · Gratuito · MIT**
 
@@ -37,7 +37,7 @@ No tempo real, mantenha o cursor no mesmo campo. O Pulse envia teclas e correç�
 
 ## Seu texto fica no seu Mac
 
-Sem conta, assinatura, telemetria ou serviço de transcrição do Pulse. O histórico local guarda texto, duração e aplicativo por até 72 horas, com limpeza ao abrir/salvar. O texto final também passa pela área de transferência. [Veja os dados armazenados e como apagá-los](docs/privacidade.md).
+Sem conta, assinatura, telemetria ou serviço de transcrição do Pulse. O histórico local guarda texto, duração e aplicativo por até 72 horas, com limpeza ao abrir/salvar. Os totais por dia (palavras, tempo, ditados e apps) ficam guardados, sem o texto. O texto final também passa pela área de transferência. [Veja os dados armazenados e como apagá-los](docs/privacidade.md).
 
 ## Quero contribuir
 
@@ -47,4 +47,4 @@ O aplicativo é Swift nativo, com frameworks da Apple e sem dependências extern
 
 ## De onde veio
 
-Edição comunitária do Pulse, hoje alinhada ao Pulse 1.7.0 (commit `246cf3ca28a35fd8d46b15ca08b27747272784ab`). Desde a 1.6.2 remove conteúdo de ditado dos diagnósticos, usa sons próprios e oferece empacotamento sem instalação automática. Recursos que dependem de modelo ou programa instalado à parte ficam fora desta edição. O histórico anterior permanece privado; esta edição começa com uma árvore revisada. [Origem e créditos](CREDITS.md) · [Mudanças](CHANGELOG.md).
+Edição comunitária do Pulse, hoje alinhada ao Pulse 1.8.0. Desde a 1.6.2 remove conteúdo de ditado dos diagnósticos, usa sons próprios e oferece empacotamento sem instalação automática. Recursos que dependem de modelo ou programa instalado à parte ficam fora desta edição. O histórico anterior permanece privado; esta edição começa com uma árvore revisada. [Origem e créditos](CREDITS.md) · [Mudanças](CHANGELOG.md).

@@ -1,7 +1,11 @@
 # Mudanças
 
-## Não lançado
+## 1.8.0 · 28/12/2026
 
+- Painel refeito e legível em qualquer aparência do macOS. No modo claro a lista saía branca com letra quase branca, e as abas e os botões sumiam no fundo escuro. A tela "Como usar" tinha o mesmo defeito e também foi corrigida.
+- As estatísticas não somem mais em 72 horas: palavras, tempo, ditados e apps ficam somados por dia em `stats.json`, sem o texto ditado. A contagem começa com o que ainda está no histórico.
+- Histórico com busca no texto e no app, separação por dia, texto inteiro ao clicar, copiar com um clique e apagar um ditado só. "Apagar…" deixa escolher entre só os textos ou textos e números.
+- Texto vencido sai do disco ao abrir o app e a cada hora, não só no ditado seguinte.
 - Tempo real volta a escrever enquanto você fala em apps Electron, Chrome e terminais. Desde a 1.7.0, com correções ou revisão, esses apps só recebiam texto no fim da frase, ou nada, porque não informam o campo em foco à Acessibilidade. Neles o Pulse digita tecla a tecla e para de mexer na frase se você trocar de app, digitar ou clicar.
 
 ## 1.7.0 · 11/12/2026

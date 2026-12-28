@@ -42,6 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupOverlay()
         setupHotkey()
 
+        // Texto com mais de 72 h sai do disco mesmo sem ditado novo nem reinício.
+        Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in StateManager.shared.apagarVencidos() }
+
         // Cria o vocabulario.txt ja no launch: arquivo que so nasce depois do
         // primeiro ditado e um arquivo que o usuario nunca descobre.
         _ = Vocabulario.carregar()
@@ -239,7 +242,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             settingsWindow = SettingsWindow()
         }
-        settingsWindow?.refresh()
         settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -452,8 +454,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     PasteManager.shared.paste(text: text, toApp: frontApp)
                 }
                 self?.finishRecording()
-                // Refresh settings window if open
-                self?.settingsWindow?.refresh()
             }
         } else {
             // No result
@@ -598,7 +598,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.overlayPanel.fadeOut {
                 }
                 self?.finishStreaming()
-                self?.settingsWindow?.refresh()
             }
         } else {
             overlayPanel.waveformView.statusText = "Sem áudio"

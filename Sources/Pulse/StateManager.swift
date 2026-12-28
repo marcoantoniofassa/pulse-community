@@ -7,22 +7,6 @@ enum AppState {
     case streaming  // Realtime chunk transcription
 }
 
-enum HistoryPeriod: Int {
-    case today
-    case week
-    case all
-}
-
-struct HistoryDashboard {
-    let entries: [TranscriptionEntry]
-    let audioMinutes: Double
-    let typingMinutes: Double
-    let savedMinutes: Double
-    let wordCount: Int
-    let wordsPerMinute: Double
-    let appCounts: [(name: String, count: Int)]
-}
-
 struct TranscriptionEntry: Codable, Identifiable {
     let id: UUID
     let text: String
@@ -43,24 +27,26 @@ struct TranscriptionEntry: Codable, Identifiable {
 final class StateManager {
     static let shared = StateManager()
 
-    /// Baseline used to compare dictation with ordinary keyboard typing.
-    static let typingWordsPerMinute = 40.0
-
     var state: AppState = .idle
     var levels: [Float] = Array(repeating: 0, count: 100)
     var transcribedText: String = ""
     var frontmostApp: String = ""
     var recordingStartTime: Date?
     var history: [TranscriptionEntry] = []
+    private(set) var estatisticas = Estatisticas()
 
     private let historyFile: URL
+    private let statsFile: URL
+    private var statsIlegivel: URL { statsFile.deletingPathExtension().appendingPathExtension("ilegivel.json") }
 
     private init() {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let appDir = appSupport.appendingPathComponent("Pulse")
         try? FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
         historyFile = appDir.appendingPathComponent("history.json")
+        statsFile = appDir.appendingPathComponent("stats.json")
         loadHistory()
+        loadStats()
     }
 
     /// Push multiple levels at once (batch from audio thread)
@@ -90,7 +76,21 @@ final class StateManager {
         let duration = recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0
         let entry = TranscriptionEntry(text: text, duration: duration, app: app)
         history.insert(entry, at: 0)
+        estatisticas.registrar(texto: text, segundos: duration, app: app, em: entry.date)
+        saveStats()
         pruneOldEntries()
+        saveHistory()
+    }
+
+    /// Tira do disco o texto com mais de 72 h. Roda ao abrir o app e a cada hora.
+    func apagarVencidos() {
+        let antes = history.count
+        pruneOldEntries()
+        if history.count != antes { saveHistory() }
+    }
+
+    func apagar(_ id: UUID) {
+        history.removeAll { $0.id == id }
         saveHistory()
     }
 
@@ -114,7 +114,7 @@ final class StateManager {
               }()
         else { return }
         history = entries
-        pruneOldEntries()
+        apagarVencidos()
         print("[StateManager] Loaded \(history.count) history entries")
     }
 
@@ -130,63 +130,36 @@ final class StateManager {
         saveHistory()
     }
 
-}
+    func zerarEstatisticas() {
+        estatisticas = Estatisticas()
+        saveStats()
+        try? FileManager.default.removeItem(at: statsIlegivel)
+    }
 
-// MARK: - History Dashboard
-
-extension StateManager {
-    func entries(for period: HistoryPeriod, now: Date = Date(), calendar: Calendar = .current) -> [TranscriptionEntry] {
-        switch period {
-        case .today:
-            return history.filter { calendar.isDateInToday($0.date) }
-        case .week:
-            guard let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)) else {
-                return history
+    private func loadStats() {
+        guard FileManager.default.fileExists(atPath: statsFile.path) else {
+            // Primeira abertura desta versão: aproveita o que ainda está no histórico.
+            for entry in history {
+                estatisticas.registrar(texto: entry.text, segundos: entry.durationSeconds, app: entry.app, em: entry.date)
             }
-            return history.filter { $0.date >= start }
-        case .all:
-            return history
+            saveStats()
+            return
+        }
+        do {
+            estatisticas = try JSONDecoder().decode(Estatisticas.self, from: Data(contentsOf: statsFile))
+        } catch {
+            // Guarda o arquivo ilegível de lado para o próximo salvamento não apagar os totais.
+            try? FileManager.default.removeItem(at: statsIlegivel)
+            try? FileManager.default.moveItem(at: statsFile, to: statsIlegivel)
+            print("[StateManager] stats.json ilegível, guardado como stats.ilegivel.json")
         }
     }
 
-    func wordCount(for entry: TranscriptionEntry) -> Int {
-        entry.text.split(whereSeparator: \.isWhitespace).count
-    }
-
-    func dashboard(for period: HistoryPeriod) -> HistoryDashboard {
-        let selectedEntries = entries(for: period)
-        let words = selectedEntries.reduce(0) { $0 + wordCount(for: $1) }
-        let audioMinutes = selectedEntries.reduce(0.0) { $0 + $1.durationSeconds } / 60.0
-        let typingMinutes = Double(words) / Self.typingWordsPerMinute
-        // Contagem por app. Escrito em passos explicitos de proposito: a versao
-        // encadeada (grouping + map + sorted com ternario) estoura o type-checker.
-        var tally: [String: Int] = [:]
-        for entry in selectedEntries where !entry.app.isEmpty {
-            tally[entry.app, default: 0] += 1
-        }
-        var appCounts: [(name: String, count: Int)] = tally.map { (name: $0.key, count: $0.value) }
-        appCounts.sort { a, b in
-            if a.count != b.count { return a.count > b.count }
-            return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-        }
-        return HistoryDashboard(
-            entries: selectedEntries,
-            audioMinutes: audioMinutes,
-            typingMinutes: typingMinutes,
-            savedMinutes: typingMinutes - audioMinutes,
-            wordCount: words,
-            wordsPerMinute: audioMinutes > 0 ? Double(words) / audioMinutes : 0,
-            appCounts: appCounts
-        )
-    }
-
-    func dailySavingsLastSevenDays(now: Date = Date(), calendar: Calendar = .current) -> [(date: Date, savedMinutes: Double)] {
-        (0..<7).reversed().compactMap { offset in
-            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { return nil }
-            let dayEntries = history.filter { calendar.isDate($0.date, inSameDayAs: date) }
-            let words = dayEntries.reduce(0) { $0 + wordCount(for: $1) }
-            let audio = dayEntries.reduce(0.0) { $0 + $1.durationSeconds } / 60.0
-            return (calendar.startOfDay(for: date), Double(words) / Self.typingWordsPerMinute - audio)
+    private func saveStats() {
+        do {
+            try JSONEncoder().encode(estatisticas).write(to: statsFile, options: .atomic)
+        } catch {
+            print("[StateManager] Falha ao salvar stats.json: \((error as NSError).code)")
         }
     }
 }

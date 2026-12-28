@@ -27,5 +27,7 @@ jobs:
         run: python3 tests/check_distribution.py
       - name: Glossary check
         run: swiftc -parse-as-library tests/CheckGlossario.swift Sources/Pulse/Glossario.swift -o /tmp/check-glossario && /tmp/check-glossario
+      - name: Statistics check
+        run: swiftc -parse-as-library tests/CheckEstatisticas.swift Sources/Pulse/Estatisticas.swift -o /tmp/check-estatisticas && /tmp/check-estatisticas
       - name: Build and inspect app
         run: bash build.sh
