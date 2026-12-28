@@ -6,7 +6,7 @@ Você precisa de **macOS 26 ou posterior e Mac com Apple Silicon (M1, M2, M3 ou 
 
 ## Instalação
 
-1. [Baixe Pulse 1.7.0](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.7.0.dmg), sem login.
+1. [Baixe Pulse 1.8.0](https://github.com/marcoantoniofassa/pulse-community/releases/latest/download/Pulse-1.8.0.dmg), sem login.
 2. Abra o DMG e arraste Pulse para Aplicativos. Ejete o disco Pulse.
 3. Abra Pulse em Aplicativos. Este pacote **não é notarizado**. Se o macOS bloquear, após tentar abrir vá a Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim e confirme que baixou da release oficial. Não desative Gatekeeper ou SIP. Em Mac administrado, consulte o responsável se essa opção não estiver disponível.
 4. Conceda as permissões quando solicitadas. Se uma ficar pendente, use Ajustes do Sistema → Privacidade e Segurança e procure o Pulse.
@@ -42,7 +42,7 @@ Não há atualização automática. Acompanhe [Releases](https://github.com/marc
 
 ## Remover
 
-Encerre o Pulse e mova o aplicativo para a Lixeira. Isso mantém seus dados caso volte a instalar. Para removê-los também, no Finder use Ir → Ir para a Pasta e abra `~/Library/Application Support/Pulse/`. Faça uma cópia, se desejar, antes de apagar **somente essa pasta**. Ela contém `history.json` e `vocabulario.txt`.
+Encerre o Pulse e mova o aplicativo para a Lixeira. Isso mantém seus dados caso volte a instalar. Para removê-los também, no Finder use Ir → Ir para a Pasta e abra `~/Library/Application Support/Pulse/`. Faça uma cópia, se desejar, antes de apagar **somente essa pasta**. Ela contém `history.json`, `stats.json` e `vocabulario.txt`. Para apagar sem sair do app, use **Apagar…** no painel.
 
 Preferências ficam no domínio `com.marcofassa.pulse` do macOS. Remova as permissões do Pulse em Privacidade e Segurança se não pretende usá-lo novamente. Versões antigas podem ter gravado transcrições em `/tmp/pulse-*.log`; não compartilhe esses arquivos. Veja [privacidade](privacidade.md).
 
@@ -58,7 +58,7 @@ Para suporte, abra uma issue com versão do Pulse/macOS, chip, modo usado e pass
 
 ## Verificar o download (opcional)
 
-A release inclui `SHA256SUMS`. Quem desejar conferir pelo Terminal pode executar `shasum -a 256 Pulse-1.7.0.dmg` na pasta Downloads e comparar com o arquivo publicado. Isso verifica integridade, não substitui notarização.
+A release inclui `SHA256SUMS`. Quem desejar conferir pelo Terminal pode executar `shasum -a 256 Pulse-1.8.0.dmg` na pasta Downloads e comparar com o arquivo publicado. Isso verifica integridade, não substitui notarização.
 
 ## Ajuda opcional de um assistente
 

@@ -40,6 +40,7 @@ final class HelpWindow: NSWindow, NSWindowDelegate {
                    styleMask: [.titled, .closable], backing: .buffered, defer: true)
         title = "Como usar o Pulse"
         isReleasedWhenClosed = false
+        appearance = NSAppearance(named: .darkAqua)   // fundo sempre escuro: no modo claro o texto dos botões sumia
         center()
         delegate = self
         setupContent()
@@ -294,4 +295,12 @@ private final class PulseWaveIconView: NSView {
         let middle = bounds.midY
         path.move(to: NSPoint(x: 2, y: middle)); path.line(to: NSPoint(x: 10, y: middle)); path.line(to: NSPoint(x: 15, y: middle + 12)); path.line(to: NSPoint(x: 21, y: middle - 15)); path.line(to: NSPoint(x: 27, y: middle + 8)); path.line(to: NSPoint(x: 33, y: middle)); path.line(to: NSPoint(x: 43, y: middle)); path.stroke()
     }
+}
+
+private func label(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor) -> NSTextField {
+    let field = NSTextField(labelWithString: text)
+    field.font = NSFont.systemFont(ofSize: size, weight: weight)
+    field.textColor = color
+    field.lineBreakMode = .byTruncatingTail
+    return field
 }
