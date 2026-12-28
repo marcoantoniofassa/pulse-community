@@ -1,5 +1,9 @@
 # Mudanças
 
+## Não lançado
+
+- Tempo real volta a escrever enquanto você fala em apps Electron, Chrome e terminais. Desde a 1.7.0, com correções ou revisão, esses apps só recebiam texto no fim da frase, ou nada, porque não informam o campo em foco à Acessibilidade. Neles o Pulse digita tecla a tecla e para de mexer na frase se você trocar de app, digitar ou clicar.
+
 ## 1.7.0 · 11/12/2026
 
 - Vocabulário que corrige frases: além de um termo por linha, aceita `ouvido => correto` (ex.: `eixo do GitHub => issue do GitHub`). A troca respeita limite de palavra e não desfaz termo composto já reconhecido. Arquivo novo vem com exemplos genéricos; o arquivo existente não muda.

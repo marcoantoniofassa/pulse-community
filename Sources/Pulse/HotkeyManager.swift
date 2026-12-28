@@ -19,6 +19,10 @@ final class HotkeyManager {
     // ponytail: 0.4s feels natural; raise if double-taps get missed, lower if it fires too eager.
     private let doubleTapWindow: TimeInterval = 0.4
 
+    /// Last key or click by the user in another app. Our own hotkeys and the text we type don't
+    /// count, so stopping with Option+Space still lets the last phrase be finished.
+    nonisolated(unsafe) static private(set) var lastUserInput: TimeInterval = 0
+
     var onToggle: (() -> Void)?
     var onCancel: (() -> Void)?
     var onStreamToggle: (() -> Void)?
@@ -121,7 +125,8 @@ final class HotkeyManager {
         // Global = fires while OTHER apps are focused (the normal dictation case).
         // Local  = fires while Pulse itself is focused (settings/overlay). Local must
         // return the event so it isn't swallowed.
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            if event.type != .flagsChanged { Self.lastUserInput = ProcessInfo.processInfo.systemUptime }
             self?.handleNSEvent(event)
         }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in

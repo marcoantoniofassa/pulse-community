@@ -10,6 +10,9 @@ final class LivePhrase {
     private var written = ""
     private var suspended = false
 
+    /// Electron, Chrome and terminals don't let us edit through Accessibility: type keys there instead.
+    var needsKeystrokes: Bool { !canReplace && !suspended }
+
     init(pid: pid_t) {
         self.pid = pid
         field = focused()
@@ -53,21 +56,7 @@ final class LivePhrase {
             suspended = true
             return
         }
-        guard canReplace, let field, let caret = selection(field) else {
-            if final && !canReplace {
-                // Target this process even if the user switches apps while the event is queued.
-                if let field = self.field, let caret = selection(field), caret.length != 0 { return }
-                for character in text + " " {
-                    let units = Array(String(character).utf16)
-                    for down in [true, false] {
-                        guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down) else { return }
-                        event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
-                        event.postToPid(pid)
-                    }
-                }
-            }
-            return
-        }
+        guard canReplace, let field, let caret = selection(field) else { return }
         guard let start = anchor else { return }
         var previous = CFRange(location: start, length: written.utf16.count)
         guard caret.length == 0, caret.location == start + previous.length,
