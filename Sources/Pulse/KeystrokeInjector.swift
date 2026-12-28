@@ -28,8 +28,8 @@ final class KeystrokeInjector {
     private let interKeyDelay: TimeInterval = 0.008  // 8ms
 
     /// Type text at the current cursor position using CGEvent keystroke injection.
-    /// Does NOT touch the clipboard.
-    func type(text: String) {
+    /// Does NOT touch the clipboard. Stops as soon as `podeMexer` turns false.
+    func type(text: String, podeMexer: () -> Bool) {
         guard AXIsProcessTrusted() else {
             ksLog("FAIL: Accessibility not trusted")
             return
@@ -40,6 +40,7 @@ final class KeystrokeInjector {
         let source = CGEventSource(stateID: .hidSystemState)
 
         for (i, char) in text.enumerated() {
+            guard podeMexer() else { ksLog("type: interrupted by the user"); return }
             if i > 0 {
                 Thread.sleep(forTimeInterval: interKeyDelay)
             }
@@ -53,17 +54,17 @@ final class KeystrokeInjector {
     /// - Parameters:
     ///   - oldSuffix: the text that was previously typed (to be erased)
     ///   - newSuffix: the replacement text
-    /// Safety: never more than 40 backspaces
-    func correct(oldSuffix: String, newSuffix: String) {
+    /// - Returns: false when nothing was touched and the old text is still on screen.
+    func correct(oldSuffix: String, newSuffix: String, limite: Int, podeMexer: () -> Bool) -> Bool {
         guard AXIsProcessTrusted() else {
             ksLog("correct: FAIL Accessibility not trusted")
-            return
+            return false
         }
 
         let charsToDelete = oldSuffix.count
-        guard charsToDelete > 0, charsToDelete <= 40 else {
+        guard charsToDelete > 0, charsToDelete <= limite else {
             ksLog("correct: skip, chars to delete = \(charsToDelete)")
-            return
+            return false
         }
 
         ksLog("correct: applying backspaces")
@@ -72,8 +73,12 @@ final class KeystrokeInjector {
 
         // Send backspaces (keyCode 51 = Delete/Backspace)
         for _ in 0..<charsToDelete {
+            guard podeMexer() else { ksLog("correct: interrupted by the user"); return true }
             if let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 51, keyDown: true),
                let keyUp = CGEvent(keyboardEventSource: source, virtualKey: 51, keyDown: false) {
+                // Option may be held (it is our hotkey): Option+Delete would erase a whole word.
+                keyDown.flags = []
+                keyUp.flags = []
                 keyDown.post(tap: .cgAnnotatedSessionEventTap)
                 keyUp.post(tap: .cgAnnotatedSessionEventTap)
                 Thread.sleep(forTimeInterval: interKeyDelay)
@@ -86,11 +91,13 @@ final class KeystrokeInjector {
 
         // Type the new text
         for char in newSuffix {
+            guard podeMexer() else { ksLog("correct: interrupted by the user"); return true }
             typeCharacter(char, source: source)
             Thread.sleep(forTimeInterval: interKeyDelay)
         }
 
         ksLog("correct: done")
+        return true
     }
 
     /// Type a single character via CGEvent.
@@ -113,6 +120,8 @@ final class KeystrokeInjector {
         keyDown.keyboardSetUnicodeString(stringLength: unichars.count, unicodeString: unichars)
         keyUp.keyboardSetUnicodeString(stringLength: unichars.count, unicodeString: unichars)
 
+        keyDown.flags = []
+        keyUp.flags = []
         keyDown.post(tap: .cgAnnotatedSessionEventTap)
         keyUp.post(tap: .cgAnnotatedSessionEventTap)
     }

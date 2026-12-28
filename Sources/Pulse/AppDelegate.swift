@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Serial + fora do MainActor: os Thread.sleep do KeystrokeInjector nao travam a UI.
     private let typingQueue = DispatchQueue(label: "pulse.typing", qos: .userInitiated)
     nonisolated(unsafe) private var liveTyped = ""
+    nonisolated(unsafe) private var livePid: pid_t = 0
+    nonisolated(unsafe) private var liveStart: TimeInterval = 0
     private let streamQueue = DispatchQueue(label: "pulse.stream", qos: .userInitiated)
     private var startup: Task<Void, Never>?
     private var sessionID = UUID()
@@ -497,7 +499,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         streamingAudio = AudioEngine()
 
         SoundManager.shared.play("Start1")
-        typingQueue.async { [weak self] in self?.liveTyped = "" }
+        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+        typingQueue.async { [weak self] in self?.liveTyped = ""; self?.livePid = pid }
         let id = UUID()
         sessionID = id
         startup = Task { [weak self] in
@@ -510,12 +513,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 // texto nao entrava no historico nem no clipboard, calado.
                 guard self.sessionID == id else { return }
                 if result.isFinal { self.streamingText += result.text + (enhanced ? " " : "") }
+                let text = enhanced ? result.text.trimmingCharacters(in: .whitespacesAndNewlines) : result.text
                 if enhanced {
                     self.overlayPanel.waveformView.statusText = String(result.text.suffix(43))
-                    self.livePhrase?.render(result.text.trimmingCharacters(in: .whitespacesAndNewlines), final: result.isFinal)
-                    return
+                    if self.livePhrase?.needsKeystrokes != true {
+                        self.livePhrase?.render(text, final: result.isFinal)
+                        return
+                    }
                 }
-                self.typingQueue.async { self.applyLive(text: result.text, isFinal: result.isFinal) }
+                self.typingQueue.async { self.applyLive(text: text, isFinal: result.isFinal) }
             }
             await MainActor.run {
                 guard self.sessionID == id, self.state.state == .streaming else { return }
@@ -615,23 +621,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Digita ao vivo o texto do segmento atual, corrigindo o que o reconhecedor revisa.
     /// Roda na typingQueue (serial). `liveTyped` rastreia o que ja esta na tela do segmento.
     /// Quando isFinal, fecha o segmento com um espaco e zera o tracking pro proximo.
+    /// Trocou de app, digitou ou clicou no meio do segmento: para de mexer nele, senao o
+    /// backspace apagaria texto do usuario. O proximo segmento volta a escrever.
     nonisolated private func applyLive(text: String, isFinal: Bool) {
+        defer { if isFinal { liveTyped = "" } }
+        if liveTyped.isEmpty { liveStart = ProcessInfo.processInfo.systemUptime }
+        let pid = livePid, start = liveStart
+        let podeMexer = {
+            NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+                && HotkeyManager.lastUserInput <= start
+        }
+        guard podeMexer() else { return }
         let oldArr = Array(liveTyped), newArr = Array(text)
         var p = 0
         while p < oldArr.count && p < newArr.count && oldArr[p] == newArr[p] { p += 1 }
         let toDelete = String(oldArr[p...])
         let toAdd = String(newArr[p...])
         if !toDelete.isEmpty {
-            KeystrokeInjector.shared.correct(oldSuffix: toDelete, newSuffix: toAdd)
+            // A versao final (vocabulario, revisao) pode mudar o comeco da frase; a previa so a ponta.
+            let corrigiu = KeystrokeInjector.shared.correct(oldSuffix: toDelete, newSuffix: toAdd,
+                                                            limite: isFinal ? 400 : 40, podeMexer: podeMexer)
+            if corrigiu { liveTyped = text }
         } else if !toAdd.isEmpty {
-            KeystrokeInjector.shared.type(text: toAdd)
-        }
-        if isFinal {
-            KeystrokeInjector.shared.type(text: " ")
-            liveTyped = ""
-        } else {
+            KeystrokeInjector.shared.type(text: toAdd, podeMexer: podeMexer)
             liveTyped = text
         }
+        if isFinal { KeystrokeInjector.shared.type(text: " ", podeMexer: podeMexer) }
     }
 
     // MARK: - Actions
